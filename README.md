@@ -1399,6 +1399,74 @@ The uploaded `prometheus/prometheus.yml` currently scrapes `host.docker.internal
 
 Use `http://prometheus:9090` because Grafana and Prometheus communicate through the internal Docker Compose network.
 
+### Change the Grafana Admin Password
+
+Grafana administrator credentials are configured through environment variables in the `.env` file located in the project root directory:
+
+```dotenv
+GRAFANA_ADMIN_PASSWORD=YourNewStrongPassword
+```
+
+The Docker Compose configuration passes this variable to Grafana:
+
+```yaml
+environment:
+  GF_SECURITY_ADMIN_USER: admin
+  GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+```
+
+**Important:** Changing `GRAFANA_ADMIN_PASSWORD` in `.env` does not automatically update the password of an existing Grafana administrator. Grafana stores user credentials in its persistent database, which is mounted through the `grafana_data` Docker volume.
+
+Recreating the Grafana container does not reset the existing administrator password.
+
+### Reset the Grafana Admin Password
+
+If you cannot log in to Grafana, reset the administrator password using the Grafana CLI.
+
+**1. Check that the Grafana container is running:**
+
+```powershell
+docker compose ps grafana
+```
+
+**2. Reset the administrator password:**
+
+```powershell
+docker compose exec grafana grafana cli admin reset-admin-password 'NewPassword123!'
+```
+
+If necessary, explicitly specify the Grafana home directory:
+
+```powershell
+docker compose exec grafana grafana cli --homepath "/usr/share/grafana" admin reset-admin-password "NewPassword123!"
+```
+
+If the command reports that the administrator account cannot be found, check the user ID and use the appropriate `--user-id` option supported by the installed Grafana CLI.
+
+**3. Log in to Grafana:**
+
+| Setting | Value |
+|---|---|
+| URL | `http://localhost:3000` |
+| Username | `admin` |
+| Password | The new password specified in the reset command |
+
+**4. Verify the credentials using the Grafana API (optional):**
+
+```powershell
+curl.exe -i -u 'admin:NewPassword123!' http://localhost:3000/api/org
+```
+
+A successful response returns HTTP `200 OK`. An HTTP `401 Unauthorized` response indicates that the credentials were not accepted.
+
+### Important Notes
+
+- Updating `.env` alone does not change an existing Grafana administrator password.
+- The `grafana_data` volume stores persistent Grafana data, including dashboards, settings, and user accounts.
+- Resetting the administrator password through the Grafana CLI does not require deleting the volume.
+- **Do not run `docker compose down -v` to reset the password.** This command removes named volumes and deletes persisted Grafana data.
+- Keep `.env` out of source control and use a strong password.
+
 ### Create a Grafana Dashboard
 
 1. Open **Dashboards**.
