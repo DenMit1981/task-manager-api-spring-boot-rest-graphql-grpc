@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 25s
+  evaluation_interval: 25s
+
+scrape_configs:
+  - job_name: task-management-system
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - host.docker.internal:8080
