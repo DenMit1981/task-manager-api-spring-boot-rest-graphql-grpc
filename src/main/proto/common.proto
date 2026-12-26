@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.example.tasks.proto";
+option java_outer_classname = "CommonProto";
+
+package common;
+
+message EmptyRequest {
+}
+
+message OperationReply {
+    bool success = 1;
+    string message = 2;
+}

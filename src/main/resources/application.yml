@@ -1,0 +1,158 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: task-management-system
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/taskdb
+    username: test
+    password: test
+    hikari:
+      maximum-pool-size: 2
+
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: public
+
+  liquibase:
+    enabled: true
+    drop-first: false
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    default-schema: public
+    contexts: migrated
+
+  cache:
+    type: redis
+    cache-names:
+      - tasks
+      - usersById
+      - executors
+      - taskAudits
+      - taskAuditsByTaskId
+    redis:
+      cache-null-values: false
+      use-key-prefix: true
+      key-prefix: "service-management-system:"
+      enable-statistics: true
+
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_USER:tasks}:${MONGO_PASSWORD:tasks}@${MONGO_HOST:localhost}:27017/${MONGO_DB:taskaudit}?authSource=admin
+
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      timeout: 2s
+      connect-timeout: 2s
+
+  graphql:
+    path: /graphql
+    schema:
+      locations: classpath:graphql/
+    graphiql:
+      enabled: true
+      path: /graphiql
+
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:tasks}
+    password: ${RABBIT_PASSWORD:tasks}
+
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+    template:
+      mandatory: true
+
+    listener:
+      simple:
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+        retry:
+          enabled: false
+
+rabbitmq:
+  exchange: tasks.exchange
+
+  queue:
+    events: tasks.events
+    dead-letter: tasks.events.dlq
+    retry: tasks.events.retry
+
+  routing-key:
+    created: service.created
+    updated: service.updated
+    status-updated: service.status_updated
+    deleted: service.deleted
+    dead-letter: service.dead
+
+  retry:
+    max-attempts: 3
+    initial-interval: 1000
+    multiplier: 2.0
+    max-interval: 10000
+    delay: 30000
+
+  outbox:
+    batch-size: 50
+    fixed-delay: 5000
+    confirm-timeout: 5000
+    processing-timeout: 60000
+
+cache:
+  ttl:
+    default: 5
+    tasks: 5
+    users-by-id: 15
+    executors: 10
+    task-audits: 5
+    task-audits-by-task-id: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: always
+
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+grpc:
+  server:
+    port: 9090
+    reflection-service-enabled: true
+
+logging:
+  level:
+    org.springframework.boot.autoconfigure.graphql: DEBUG
+    org.springframework.graphql: DEBUG
+    org.springframework.cache: TRACE
+    org.springframework.data.redis: INFO
+    org.hibernate.SQL: WARN
+
+jwt:
+  secret: ${JWT_SECRET:c2Rmc2RmZHNmc2Rmc2RmZHNmc2Rmc2Rmsdffffffffsdfsdfsdf878787sd8f7s7df78sd87f78sdf87}
+  lifetime: 3600000
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    url: /v3/api-docs
+

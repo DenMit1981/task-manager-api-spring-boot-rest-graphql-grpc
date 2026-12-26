@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.example.tasks.proto";
+option java_outer_classname = "UserProto";
+
+package user;
+
+import "common.proto";
+
+service UserGrpcApi {
+    rpc RegisterUser (UserRegisterRequest) returns (UserRegisterReply);
+    rpc AuthenticateUser (UserLoginRequest) returns (UserLoginReply);
+    rpc GetUserById (UserIdRequest) returns (UserReply);
+    rpc ChangeUserRole (ChangeUserRoleRequest) returns (UserReply);
+    rpc DeleteUser (UserIdRequest) returns (common.OperationReply);
+    rpc GetAllExecutors (common.EmptyRequest) returns (UserListReply);
+}
+
+enum UserRole {
+    ROLE_UNSPECIFIED = 0;
+    ROLE_ADMIN = 1;
+    ROLE_USER = 2;
+}
+
+message UserIdRequest {
+    int64 id = 1;
+}
+
+message UserRegisterRequest {
+    string name = 1;
+    string password = 2;
+    string confirm_password = 3;
+    string email = 4;
+}
+
+message UserLoginRequest {
+    string login = 1;
+    string password = 2;
+}
+
+message UserReply {
+    int64 id = 1;
+    string name = 2;
+    string email = 3;
+    UserRole role = 4;
+}
+
+message UserRegisterReply {
+    int64 id = 1;
+    string name = 2;
+    string email = 3;
+    UserRole role = 4;
+    string message = 5;
+}
+
+message UserLoginReply {
+    int64 id = 1;
+    string name = 2;
+    string email = 3;
+    UserRole role = 4;
+    string token = 5;
+}
+
+message ChangeUserRoleRequest {
+    int64 user_id = 1;
+    UserRole new_role = 2;
+}
+
+message UserListReply {
+    repeated UserReply users = 1;
+}

@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.example.tasks.proto";
+option java_outer_classname = "TaskProto";
+
+package task;
+
+import "common.proto";
+
+service TaskGrpcApi {
+    rpc GetAllTasks (GetTasksRequest) returns (TaskListReply);
+    rpc SearchTasks (SearchTasksRequest) returns (TaskListReply);
+    rpc GetTaskById (TaskIdRequest) returns (TaskReply);
+    rpc CreateTask (CreateTaskRequest) returns (TaskReply);
+    rpc UpdateTask (UpdateTaskRequest) returns (TaskReply);
+    rpc UpdateTaskStatus (UpdateTaskStatusRequest) returns (TaskReply);
+    rpc DeleteTask (TaskIdRequest) returns (common.OperationReply);
+}
+
+message GetTasksRequest {
+    optional int32 page = 1;
+    optional int32 size = 2;
+    repeated string sort = 3;
+}
+
+message SearchTasksRequest {
+    optional int64 id = 1;
+    optional string title = 2;
+    optional string status = 3;
+    optional string createdAt = 4;
+    optional string lastModifiedAt = 5;
+    optional string executor = 6;
+    optional int32 page = 7;
+    optional int32 size = 8;
+    repeated string sort = 9;
+}
+
+message TaskIdRequest {
+    int64 id = 1;
+}
+
+message CreateTaskRequest {
+    string title = 1;
+    string description = 2;
+    string executor = 3;
+}
+
+message UpdateTaskRequest {
+    int64 id = 1;
+    string title = 2;
+    string description = 3;
+    string status = 4;
+    string executor = 5;
+}
+
+message UpdateTaskStatusRequest {
+    int64 id = 1;
+    string status = 2;
+}
+
+message TaskReply {
+    int64 id = 1;
+    string title = 2;
+    string description = 3;
+    string status = 4;
+    string createdAt = 5;
+    string lastModifiedAt = 6;
+    string executor = 7;
+}
+
+message TaskListReply {
+    repeated TaskReply tasks = 1;
+}

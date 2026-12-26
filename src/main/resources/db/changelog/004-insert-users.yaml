@@ -1,0 +1,35 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-insert-test-users
+      author: denmit
+      changes:
+        - sql:
+            sql: |
+              CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+              INSERT INTO users (name, password, email, role)
+              VALUES
+                ('Admin One',
+                 crypt('Admin123!', gen_salt('bf', 10)),
+                 'admin1@example.com',
+                 'ROLE_ADMIN'),
+
+                ('Admin Two',
+                 crypt('Admin456!', gen_salt('bf', 10)),
+                 'admin2@example.com',
+                 'ROLE_ADMIN'),
+
+                ('John Smith',
+                 crypt('User123!', gen_salt('bf', 10)),
+                 'john@example.com',
+                 'ROLE_USER'),
+
+                ('Mike Brown',
+                 crypt('User456!', gen_salt('bf', 10)),
+                 'mike@example.com',
+                 'ROLE_USER'),
+
+                ('David Wilson',
+                 crypt('User789!', gen_salt('bf', 10)),
+                 'david@example.com',
+                 'ROLE_USER');

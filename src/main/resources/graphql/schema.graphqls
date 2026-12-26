@@ -1,0 +1,168 @@
+enum TaskStatus {
+    NEW
+    IN_PROGRESS
+    SUSPENDED
+    COMPLETED
+}
+
+enum Role {
+    ROLE_ADMIN
+    ROLE_USER
+}
+
+# =========================
+# TASK
+# =========================
+
+type Task {
+    id: ID!
+    title: String!
+    description: String
+    status: TaskStatus!
+    createdAt: String!
+    lastModifiedAt: String!
+    executor: String
+}
+
+input TaskCreationInput {
+    title: String!
+    description: String!
+    executor: String!
+}
+
+input TaskEditInput {
+    id: ID!
+    title: String!
+    description: String
+    status: String!
+    executor: String!
+}
+
+input UpdateTaskStatusInput {
+    id: ID!
+    status: String!
+}
+
+input TaskSearchInput {
+    id: ID
+    title: String
+    status: String
+    createdAt: String
+    lastModifiedAt: String
+    executor: String
+}
+
+# =========================
+# AUDIT
+# =========================
+
+type Audit {
+    taskId: ID
+    action: String!
+    details: String
+    occurredAt: String
+}
+
+# =========================
+# USER
+# =========================
+
+type User {
+    id: ID!
+    name: String!
+    email: String!
+    role: Role!
+}
+
+input UserRegisterInput {
+    name: String!
+    password: String!
+    confirmPassword: String!
+    email: String!
+}
+
+input UserLoginInput {
+    login: String!
+    password: String!
+}
+
+type UserRegisterResponse {
+    id: ID!
+    name: String!
+    email: String!
+    role: Role!
+    message: String
+}
+
+type UserLoginResponse {
+    id: ID!
+    name: String!
+    email: String!
+    role: Role!
+    token: String
+}
+
+# =========================
+# QUERY
+# =========================
+
+type Query {
+
+    # Task
+    getAllTasks(
+        page: Int
+        size: Int
+        sort: [String!]
+    ): [Task!]!
+
+    searchTasks(
+        criteria: TaskSearchInput!
+        page: Int
+        size: Int
+        sort: [String!]
+    ): [Task!]
+
+    getTaskById(id: ID!): Task
+
+    # Audit
+    getAllAudits: [Audit!]
+    getAuditsByTaskId(taskId: ID!): [Audit!]
+
+    # User
+    userById(id: ID!): User
+    executors: [User!]!
+}
+
+# =========================
+# MUTATION
+# =========================
+
+type Mutation {
+
+    # Task
+    createTask(input: TaskCreationInput!): Task
+    updateTask(input: TaskEditInput!): Task
+    updateTaskStatus(input: UpdateTaskStatusInput!): Task
+    deleteTask(id: ID!): Boolean
+
+    # Audit
+    createAudit(
+        taskId: ID
+        action: String!
+        details: String
+    ): Audit!
+
+    deleteAuditsByTaskId(taskId: ID!): Boolean
+
+    # User
+    registerUser(input: UserRegisterInput!): UserRegisterResponse
+    authenticateUser(input: UserLoginInput!): UserLoginResponse
+
+    changeUserRole(
+        userId: ID!
+        newRole: Role!
+    ): User
+
+    deleteUser(userId: ID!): Boolean
+}
+
