@@ -13,6 +13,8 @@ It uses PostgreSQL for relational data, MongoDB for audit records, Redis for cac
 - [Project Structure](#project-structure)
 - [Configuration](#configuration)
 - [Running the Application](#running-the-application)
+- [Running Locally from IntelliJ IDEA](#running-locally-from-intellij-idea)
+- [Running using docker compose](#running-using-docker-compose)
 - [Stopping and Restarting](#stopping-and-restarting)
 - [Rebuilding the Project](#rebuilding-the-project)
 - [Running Tests](#running-tests)
@@ -239,7 +241,7 @@ GRAFANA_ADMIN_PASSWORD
 Create a `.env` file next to `docker-compose.yml`:
 
 ```dotenv
-GRAFANA_ADMIN_PASSWORD=replace-with-a-strong-password
+GRAFANA_ADMIN_PASSWORD=ChangeThisPassword123!
 ```
 
 Do not commit `.env` files or production secrets to Git.
@@ -250,13 +252,169 @@ The configured JWT lifetime is 3,600,000 milliseconds (one hour). Replace the de
 
 Run all commands from the project root directory.
 
-### 1. Validate Docker Compose Configuration
+### Running Locally from IntelliJ IDEA
+
+The application can be started directly from IntelliJ IDEA using its Spring Boot main class, without running the application container in Docker.
+
+In this mode, Docker is used only to run the infrastructure services required by the application.
+
+#### 1. Start Docker Infrastructure Containers
+
+Open a terminal in the project root directory and run:
+
+```bash
+docker compose up -d postgres mongodb redis rabbitmq
+```
+
+The following containers must be running:
+
+| Container | Purpose | Port |
+|---|---|---|
+| `postgres` | Relational database | `5432` |
+| `mongodb` | Task audit storage | `27017` |
+| `redis` | Application caching | `6379` |
+| `rabbitmq` | Asynchronous messaging | `5672` |
+
+Check their status:
+
+```bash
+docker compose ps
+```
+
+All four infrastructure containers should be running before starting the application.
+
+**Important:** Do not start the `task-management-system` container when running the application from IntelliJ IDEA. Both instances would attempt to use ports `8080` and `9090`.
+
+Prometheus and Grafana are optional monitoring services. They are not required to start the application.
+
+#### 2. Configure the JDK
+
+Open the project in IntelliJ IDEA.
+
+Make sure that JDK 21 is selected:
+
+1. Open **File → Project Structure → Project**.
+2. Set **SDK** to JDK 21.
+3. Set **Language level** to 21.
+4. Click **Apply** and **OK**.
+
+Also verify that the Maven runner uses JDK 21:
+
+1. Open **File → Settings → Build, Execution, Deployment → Build Tools → Maven → Runner**.
+2. Set **JRE** to JDK 21.
+
+#### 3. Synchronize Maven Dependencies
+
+After opening the project or modifying `pom.xml`, synchronize Maven dependencies.
+
+There are several ways to do this:
+
+**Option 1 — Maven Tool Window**
+
+1. Open **View → Tool Windows → Maven**.
+2. Click **Reload All Maven Projects** (the refresh icon).
+
+**Option 2 — pom.xml**
+
+1. Right-click `pom.xml`.
+2. Select **Maven → Reload Project**.
+
+IntelliJ IDEA will reload the Maven configuration, resolve dependencies, and update the project structure.
+
+Wait until the synchronization process finishes.
+
+#### 4. Build the Project
+
+Open the Maven Tool Window and expand:
+
+```bash
+mvn clean compile
+```
+
+To build the application and execute tests:
+
+```bash
+mvn clean package
+```
+
+To build the application without executing tests:
+
+```bash
+mvn clean package -DskipTests
+```
+
+**Note:** `-DskipTests` skips test execution but does not skip test compilation.
+
+#### 5. Run the Spring Boot Main Class
+
+Locate the main application class:
+
+```text
+src/main/java/com/example/tasks/TaskManagementApplication.java
+```
+
+The class is annotated with `@SpringBootApplication`.
+
+To start the application:
+
+1. Open `TaskManagementApplication.java`.
+2. Find the `main` method.
+3. Click the green Run icon next to the class or the `main` method.
+4. Select **Run 'TaskManagementApplication'**.
+
+Alternatively, right-click the main class and select **Run 'TaskManagementApplication'**.
+
+The application will start using the local configuration from:
+
+```text
+src/main/resources/application.yml
+```
+
+#### 6. Verify the Application
+
+After successful startup, check the application:
+
+```text
+http://localhost:8080/actuator/health
+```
+
+Other available interfaces:
+
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+- GraphQL: `http://localhost:8080/graphql`
+- GraphiQL: `http://localhost:8080/graphiql`
+- Prometheus metrics: `http://localhost:8080/actuator/prometheus`
+- gRPC: `localhost:9090`
+
+#### 7. Stop the Application
+
+Click the red **Stop** button in IntelliJ IDEA.
+
+The Docker infrastructure containers can remain running while you continue development.
+
+To stop the infrastructure when it is no longer needed:
+
+```bash
+docker compose stop postgres mongodb redis rabbitmq
+```
+
+To start them again:
+
+```bash
+docker compose start postgres mongodb redis rabbitmq
+```
+
+**Important:** When running locally from IntelliJ IDEA, use `localhost` connection addresses from `application.yml`. Docker service names such as `postgres`, `mongodb`, `redis`, and `rabbitmq` are intended for communication between containers on the Docker Compose network.
+
+### Running using docker compose
+
+#### 1. Validate Docker Compose Configuration
 
 ```bash
 docker compose config
 ```
 
-### 2. Build and Start the Application
+#### 2. Build and Start the Application
 
 ```bash
 docker compose up -d --build
@@ -266,13 +424,13 @@ This command builds the application image and starts the application and infrast
 
 The `tests` service is excluded because it belongs to the `test` Compose profile.
 
-### 3. Check Container Status
+#### 3. Check Container Status
 
 ```bash
 docker compose ps
 ```
 
-### 4. View Application Logs
+#### 4. View Application Logs
 
 ```bash
 docker compose logs -f task-management-system
